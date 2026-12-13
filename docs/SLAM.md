@@ -28,9 +28,56 @@ only releases work. It cannot preempt an in-flight decode, tracker call
 or learned recovery. The extra deadline observations use a common host
 epoch from before dispatcher setup. Callback entry lag includes queued
 work. Service includes decode and push. A miss means the online pose was
-unavailable before the next sampled timestamp. The last pose has no deadline.
+unavailable before the next sampled timestamp. The last pose has no next release.
 Wall time includes release waits and backend drain. Do not compare paced
 throughput with maximum unpaced capacity.
+
+## Asynchronous flow and Rust ingress
+
+Run the same comparison command above on a complete four-trial bundle.
+Append one option to select the matching experiment. The script emits
+one label and a JSON object per run. Use results only on successful exit.
+
+| Option | Original baseline | Treatment | Repeat | Final baseline |
+|---|---|---|---|---|
+| Default scheduler comparison | replay (Python) | native1 | native2 | python2 |
+| `--async-flow` | replay | async1 | async2 | baseline2 |
+| `--rust-rgb` | replay | rust1 | rust2 | baseline2 |
+
+The last two experiments require native scheduling throughout. Only the
+middle pair uses asynchronous flow. In the Rust experiment the middle
+pair also uses a bounded FIFO between the RGB decoder and tracking.
+This comparison measures both changes together. Isolating ingress cost
+would require an additional asynchronous baseline under matched conditions.
+
+The verifier requires all 798 sampled timestamps in release order in
+both trajectories. It checks native dispatch indices and drop flags.
+For Rust it checks the closed and drained mailbox in `ingress.json`
+against the frame count and rejects gaps, overwrites and expiration.
+`ingress_full` counts backpressure retries. A retry can delay delivery
+even with zero drops. Rust decodes before the consumer enters its callback,
+so `dispatch_*` now includes decode and queue delay. Compare `ready_*`
+across arms to include the entire delay from scheduled release.
+
+- `missed` and `longest` use the 797 actual next releases.
+- `fixed_missed` counts every online pose ready at or after its scheduled
+  release plus 1/30 s, including the last. `fixed_deadlines`, `fixed_longest`
+  and `fixed_p99_ms` give the denominator, worst consecutive misses and
+  interpolated 99th percentile of all release-to-pose latencies.
+- `first_ready_ms` and `first_fixed_missed` describe the initial frame.
+  `fixed_after_1s_*` starts a fresh count and streak on the first release
+  at least one second after the start. Both views use the original camera
+  timestamps. Neither changes the rate of the input stream.
+- `learned_waits.csv` splits initialization, pending-key waits on lost
+  tracking, recovery and final drain. Each reason has a count, total and
+  maximum in milliseconds. The verifier checks the combined lost and
+  recovery time against the logged sum. Drain is outside online latency.
+  `deferred_key_frames` and `rejected_flow_anchors` describe estimator
+  decisions separately from frame drops.
+
+As a regression check, rescoring the original L4 scheduler artifacts in
+recorded order gave 314, 304, 300 and 314 fixed misses out of 798 per
+trial. The next-release counts agree with the historical table below.
 
 ## Mac simulation
 

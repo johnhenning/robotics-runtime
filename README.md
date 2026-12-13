@@ -28,7 +28,8 @@ Errors propagate and stop the lane. Native callers can request cooperative
 cancellation via a stop token, checked between jobs and at most every
 50 ms of requested sleep. Python releases the GIL while waiting.
 The finite replay API uses the next release as deadline and a sentinel
-for the final frame. Always exclude the tail from deadline scores.
+for the final frame. Exclude the tail from next-release scores. The SLAM
+comparison also scores a fixed 30 Hz latency budget on every frame.
 
 Ordinary user-space timers, Python callbacks, blocking and GPU work have
 no guaranteed completion bound. This is a soft real-time research executor.
