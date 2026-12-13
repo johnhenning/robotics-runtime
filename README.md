@@ -40,3 +40,11 @@ Use Python 3.12, uv and a C++20 compiler. Run uv sync --locked and
 uv run --no-sync pytest -q. For C++ applications, add this repository
 with CMake add_subdirectory and link the robotics_runtime interface
 target. Run cmake -S . -B build, cmake --build build and ctest --test-dir build.
+
+## Integration
+
+- [Scheduled MuJoCo corridor](https://github.com/johnhenning/robotics-lab/blob/main/examples/scheduled.py)
+  runs scan and decision tasks on one lane. Simulation time and host time stay separate.
+- [SLAM experiment](docs/SLAM.md) compares source-timestamp releases to
+  Python replay with a fixed RGB sequence. Trace scoring uses robotics-bench.
+- [Language assessment](docs/RUST.md) considers Rust boundaries across all twelve projects.
