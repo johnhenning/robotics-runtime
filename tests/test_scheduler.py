@@ -1,6 +1,6 @@
 import pytest
 
-from robotics_runtime import Task, replay, run
+from robotics_runtime import Event, Task, replay, run, scheduler
 
 
 def test_callbacks() -> None:
@@ -67,3 +67,10 @@ def test_invalid_spin_window(spin_ns: int) -> None:
     with pytest.raises(ValueError, match="spin_ns"):
         replay([0], seen.append, spin_ns=spin_ns)
     assert not seen
+
+
+def test_public_scheduler_exports() -> None:
+    assert Task is scheduler.Task and Event is scheduler.Event
+    assert run is scheduler.run and replay is scheduler.replay
+    (event,) = scheduler.replay([0], lambda _: None)
+    assert isinstance(event, Event)

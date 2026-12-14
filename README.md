@@ -2,6 +2,12 @@
 
 C++20 scheduling for robotics research.
 
+The package exports `Event`, `Task`, `replay` and `run` from
+[the Python scheduler](src/robotics_runtime/scheduler.py).
+[Native bindings](src/bindings.cpp) dispatch the C++20 lane.
+[Telemetry](src/robotics_runtime/telemetry.py) summarizes completed lanes
+and [batch execution](src/robotics_runtime/batch.py) manages independent jobs.
+
 ## Execution model
 
 Each dispatch runs one finite, non-preemptive lane on its caller. Start
