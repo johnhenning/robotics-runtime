@@ -22,6 +22,14 @@ def test_replay() -> None:
         run([Task(10, 1, seen.append, budget_ns=11)])
 
 
+def test_single_release_keeps_input_and_unbounded_tail() -> None:
+    offsets = [0]
+    seen = []
+    (event,) = replay(offsets, seen.append)
+    assert offsets == seen == [0]
+    assert event.deadline_ns == 2**63 - 1
+
+
 def test_priority_and_errors() -> None:
     seen = []
     a = Task(10000, 1, lambda i: seen.append(0))
