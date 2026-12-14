@@ -7,12 +7,13 @@ using namespace robotics;
 
 PYBIND11_MODULE(_native, m) {
     using Row = std::tuple<std::size_t, std::size_t, ns, ns, ns, int, bool>;
-    m.def("execute", [](const std::vector<Row>& rows, bool fixed, py::function callback) {
+    m.def("execute", [](const std::vector<Row>& rows, bool fixed, py::function callback, ns spin_ns) {
         std::vector<Job> jobs;
         jobs.reserve(rows.size());
         for (auto [id, index, release, deadline, budget, priority, drop] : rows)
             jobs.push_back({id,index,release,deadline,budget,priority,drop});
         Clock timer;
+        timer.spin_ns = spin_ns;
         std::vector<Event> events;
         {
             py::gil_scoped_release unlock;
@@ -27,5 +28,5 @@ PYBIND11_MODULE(_native, m) {
             trace.append(py::make_tuple(e.job.task,e.job.index,e.job.release,e.job.deadline,
                                        e.start,e.finish,e.dropped,e.missed(),e.overrun()));
         return trace;
-    });
+    }, py::arg("rows"), py::arg("fixed"), py::arg("callback"), py::arg("spin_ns") = 0);
 }

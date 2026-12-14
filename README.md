@@ -114,3 +114,31 @@ Ordinary callback exceptions produce a failed outcome with the exception
 type only. The missed flag remains available even on failure. Otherwise a
 timeout takes precedence over cancellation. Only completed jobs return a
 value. The runner provides no process isolation, persistence or shell API.
+
+## Optional bounded spin
+
+The default `spin_ns=0` retains the original steady-clock sleep. To trade
+CPU time for lower dispatch latency, pass `spin_ns=250_000` to `run` or
+`replay`, or set `Clock::spin_ns` before native dispatch. Positive values
+up to 1,000,000 ns enable repeated sleeps for half the remaining interval,
+then a busy wait only inside the final window. The GIL stays released
+throughout the wait. Long delays retain 50 ms cancellation checkpoints,
+each with its own wait window. Short periods near or below the selected
+window can occupy a whole core. The OS can still deschedule the caller.
+
+Run `uv run --no-sync python examples/compare_wait.py` twice, adding
+`--reverse` on the second run. Each row below represents one 301-release
+lane with empty Python callbacks, period and deadline 33,333,333 ns,
+on one local arm64 Mac. CPU is process time divided by wall time for
+the entire run, expressed as a percentage of one core. Dispatch delay
+is measured from release to callback dispatch, before acquiring the GIL.
+
+| Order | Spin window (µs) | p99 dispatch delay (µs) | p99 response (µs) | CPU (%) | Completion Hz | Misses |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 10032.745 | 10047.194 | 0.080 | 29.969966 | 0 |
+| 2 | 250 | 12.383 | 29.097 | 0.599 | 29.999936 | 0 |
+| 3 | 250 | 3.210 | 23.907 | 0.581 | 30.000004 | 0 |
+| 4 | 0 | 10032.557 | 10055.138 | 0.058 | 29.969954 | 0 |
+
+This measures timer behavior with empty callbacks. Repeat with the actual
+simulation, host load and latency budget before adopting a window.
