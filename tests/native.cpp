@@ -22,6 +22,19 @@ int main() {
     assert(edf[1].finish==7 && edf[2].start==7 && edf[3].start==20);
     assert(edf[0].response_ns()==7 && !edf[1].response_ns());
     assert(edf[1].missed() && edf[2].response_ns()==14 && edf[3].response_ns()==7);
+    Clock bounded;
+    assert(bounded.spin_ns == 0);
+    bounded.spin_ns = 250'000;
+    bounded.reset();
+    bounded.wait_until(1'000'000);
+    assert(bounded.now() >= 1'000'000);
+    for (auto invalid : {-1, 1'000'001}) {
+        bounded.spin_ns = invalid;
+        try {
+            bounded.reset();
+            assert(false);
+        } catch (const std::invalid_argument&) {}
+    }
     std::stop_source stop;
     assert(dispatch(jobs,Policy::edf,clock,[&](Job){stop.request_stop();},stop.get_token()).size()==1);
 }

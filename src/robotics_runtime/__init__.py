@@ -32,8 +32,14 @@ class Task:
     phase_ns: int = 0
 
 
-def run(tasks: Sequence[Task], *, policy: str = "edf") -> list[Event]:
+def _check_spin(spin_ns: int) -> None:
+    if type(spin_ns) is not int or not 0 <= spin_ns <= 1_000_000:
+        raise ValueError("spin_ns must be an integer between 0 and 1000000")
+
+
+def run(tasks: Sequence[Task], *, policy: str = "edf", spin_ns: int = 0) -> list[Event]:
     """Run callbacks on the calling thread. Higher priorities run first under fixed."""
+    _check_spin(spin_ns)
     if policy not in ("edf", "fixed") or not tasks:
         raise ValueError("Expected tasks and edf or fixed policy")
     tasks = tuple(tasks)
@@ -51,11 +57,14 @@ def run(tasks: Sequence[Task], *, policy: str = "edf") -> list[Event]:
     def call(task: int, index: int) -> None:
         tasks[task].callback(index)
 
-    return [Event(*e) for e in _execute(rows, policy == "fixed", call)]
+    return [Event(*e) for e in _execute(rows, policy == "fixed", call, spin_ns)]
 
 
-def replay(offsets_ns: Sequence[int], push: Callable[[int], None]) -> list[Event]:
+def replay(
+    offsets_ns: Sequence[int], push: Callable[[int], None], *, spin_ns: int = 0
+) -> list[Event]:
     """Deliver every sample in order. Exclude the sentinel tail from deadline scoring."""
+    _check_spin(spin_ns)
     offsets = list(offsets_ns)
     if not offsets or offsets[0] != 0 or any(a >= b for a, b in zip(offsets, offsets[1:])):
         raise ValueError("Need increasing offsets starting at zero")
@@ -67,4 +76,4 @@ def replay(offsets_ns: Sequence[int], push: Callable[[int], None]) -> list[Event
     def call(task: int, index: int) -> None:
         push(index)
 
-    return [Event(*e) for e in _execute(rows, False, call)]
+    return [Event(*e) for e in _execute(rows, False, call, spin_ns)]

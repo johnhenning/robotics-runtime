@@ -36,12 +36,31 @@ struct Event {
 struct Clock {
     using Steady = std::chrono::steady_clock;
     Steady::time_point origin;
-    void reset() { origin = Steady::now(); }
+    ns spin_ns = 0;
+    void reset() {
+        if (spin_ns < 0 || spin_ns > 1'000'000)
+            throw std::invalid_argument("spin_ns must be between 0 and 1000000");
+        origin = Steady::now();
+    }
     ns now() const {
         return std::chrono::duration_cast<std::chrono::nanoseconds>(Steady::now()-origin).count();
     }
     void wait_until(ns offset) const {
-        std::this_thread::sleep_until(origin+std::chrono::nanoseconds(offset));
+        const auto target = origin + std::chrono::nanoseconds(offset);
+        if (!spin_ns) {
+            std::this_thread::sleep_until(target);
+            return;
+        }
+        // Recheck after shorter sleeps so a coalesced wake need not miss
+        // the entire release. Spin only within the final requested window.
+        const auto window = std::chrono::nanoseconds(spin_ns);
+        for (;;) {
+            const auto now = Steady::now();
+            if (now >= target) return;
+            const auto remaining = target - now;
+            if (remaining > window)
+                std::this_thread::sleep_until(now + remaining / 2);
+        }
     }
 };
 
