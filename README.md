@@ -49,3 +49,24 @@ target. Run cmake -S . -B build, cmake --build build and ctest --test-dir build.
 - [SLAM experiment](docs/SLAM.md) compares source-timestamp releases to
   Python replay with a fixed RGB sequence. Trace scoring uses robotics-bench.
 - [Language assessment](docs/RUST.md) considers Rust boundaries across all twelve projects.
+
+## Task telemetry
+
+Pass a single lane's events to the offline summarizer after dispatch.
+
+```python
+from dataclasses import asdict
+from robotics_runtime.telemetry import summarize
+
+for task, report in summarize(events).items():
+    print(task, asdict(report))
+```
+
+Each task reports linearly interpolated p50, p95, p99 and maximum times
+in nanoseconds. Response spans release through completion, including dispatch
+delay and callback duration. Drops count as misses and contribute no latency
+samples. Deadline scoring excludes the reserved replay deadline of 2**63 - 1,
+while timing still includes the last callback. Completion Hz measures intervals
+between the first and last completed callbacks, excluding leading and trailing
+drops. Check drops and misses alongside this rate. Empty distributions and
+rates with no positive completion span are None.
