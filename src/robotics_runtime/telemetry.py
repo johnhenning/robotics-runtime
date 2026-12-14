@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from robotics_runtime import Event
+from .scheduler import Event
 
 
 @dataclass(frozen=True)
