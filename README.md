@@ -12,12 +12,10 @@ is anchored to the original epoch. No cumulative sleep drift. Precompute
 jobs and reserve queue and event storage before the epoch. Memory is
 linear in the configured job count. Use finite horizons.
 
-```python
-from robotics_runtime import Task, run
+[View the example](examples/guide/periodic.py)
 
-samples = []
-events = run([Task(5_000_000, 200, samples.append, budget_ns=2_000_000)])
-print(sum(event.missed for event in events))
+```sh
+uv run --locked examples/guide/periodic.py
 ```
 
 A deadline is exclusive. A job starting at or beyond its deadline is
@@ -54,12 +52,10 @@ target. Run cmake -S . -B build, cmake --build build and ctest --test-dir build.
 
 Pass a single lane's events to the offline summarizer after dispatch.
 
-```python
-from dataclasses import asdict
-from robotics_runtime.telemetry import summarize
+[View the example](examples/guide/telemetry.py)
 
-for task, report in summarize(events).items():
-    print(task, asdict(report))
+```sh
+uv run --locked examples/guide/telemetry.py
 ```
 
 Each task reports linearly interpolated p50, p95, p99 and maximum times
@@ -77,22 +73,10 @@ Use the optional in-process batch runner with trusted Python callables.
 Allocate an integer slot budget for concurrent experiments. The default
 capacity is 64 jobs per batch and the default concurrency is one slot.
 
-```python
-from robotics_runtime import Task, run
-from robotics_runtime.batch import Context, Job, run_batch
-from robotics_runtime.telemetry import summarize
+[View the example](examples/guide/batch.py)
 
-
-def trial(ctx: Context):
-    if ctx.stop_requested():
-        return None
-    trace = run([Task(33_333_333, 30, lambda i: None)])
-    return summarize(trace)[0]
-
-
-jobs = [Job(name, trial, deadline_ns=2_000_000_000) for name in ("A", "B")]
-for result in run_batch(jobs, slots=2):
-    print(result.job_id, result.status, result.value)
+```sh
+uv run --locked examples/guide/batch.py
 ```
 
 The runner validates the entire batch before launching any work. It admits
