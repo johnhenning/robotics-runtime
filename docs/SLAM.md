@@ -2,7 +2,9 @@
 
 ## Reproduce the comparison
 
-Use the sibling Python 3.12 slam-lab checkout with its benchmark dependencies
+This historical benchmark embeds pinned revisions that require Python 3.12.
+Keep its environment separate from the current Python 3.14 runtime.
+Use the original slam-lab checkout with its benchmark dependencies
 and robotics-bench at 0273be3. The controller needs no GitHub credentials
 on the GPU host. From this repository root, examples/paired_worker.py emits
 a script for slam_lab.remote.execute. It embeds only the pinned runtime

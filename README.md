@@ -37,7 +37,7 @@ There is no OS priority change, preemption, admission guarantee or actuator acce
 
 ## Build and test
 
-Use Python 3.12, uv and a C++20 compiler. Run uv sync --locked and
+Use Python 3.14, uv and a C++20 compiler. Run uv sync --locked and
 uv run --no-sync pytest -q. For C++ applications, add this repository
 with CMake add_subdirectory and link the robotics_runtime interface
 target. Run cmake -S . -B build, cmake --build build and ctest --test-dir build.
