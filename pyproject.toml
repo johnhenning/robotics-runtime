@@ -29,3 +29,15 @@ pythonpath = ["examples"]
 
 [project.scripts]
 robotics-runtime = "robotics_runtime.methods:main"
+
+[tool.setuptools.data-files]
+"include/robotics_runtime" = ["include/robotics_runtime/*.hpp"]
+
+[tool.uv]
+cache-keys = [
+    {file = "pyproject.toml"},
+    {file = "setup.py"},
+    {file = "MANIFEST.in"},
+    {file = "src/*.cpp"},
+    {file = "include/robotics_runtime/*.hpp"},
+]

@@ -46,6 +46,11 @@ uv run --no-sync pytest -q. For C++ applications, add this repository
 with CMake add_subdirectory and link the robotics_runtime interface
 target. Run cmake -S . -B build, cmake --build build and ctest --test-dir build.
 
+The wheel installs `include/robotics_runtime/scheduler.hpp` under the Python
+environment prefix. [The wheel check](tests/check_wheel.py) locates it through
+distribution metadata. For editable installs, use the checkout's `include`
+directory.
+
 ## Integration
 
 - [Scheduled MuJoCo corridor](https://github.com/johnhenning/robotics-lab/blob/main/examples/scheduled.py)
