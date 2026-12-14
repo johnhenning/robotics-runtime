@@ -70,3 +70,47 @@ while timing still includes the last callback. Completion Hz measures intervals
 between the first and last completed callbacks, excluding leading and trailing
 drops. Check drops and misses alongside this rate. Empty distributions and
 rates with no positive completion span are None.
+
+## Local experiment batches
+
+Use the optional in-process batch runner with trusted Python callables.
+Allocate an integer slot budget for concurrent experiments. The default
+capacity is 64 jobs per batch and the default concurrency is one slot.
+
+```python
+from robotics_runtime import Task, run
+from robotics_runtime.batch import Context, Job, run_batch
+from robotics_runtime.telemetry import summarize
+
+
+def trial(ctx: Context):
+    if ctx.stop_requested():
+        return None
+    trace = run([Task(33_333_333, 30, lambda i: None)])
+    return summarize(trace)[0]
+
+
+jobs = [Job(name, trial, deadline_ns=2_000_000_000) for name in ("A", "B")]
+for result in run_batch(jobs, slots=2):
+    print(result.job_id, result.status, result.value)
+```
+
+The runner validates the entire batch before launching any work. It admits
+jobs in input order, waiting for enough free slots for the next job. Threads
+may begin or finish in a different order. Outcomes follow input order. Slots
+are caller-defined reservations, with no enforcement of CPU, RAM or GPU use.
+Use threads for independent native lanes that release the GIL or for I/O.
+Callers must keep mutable episode state separate.
+
+Deadlines are exclusive monotonic nanosecond offsets from one batch epoch,
+including queue time. Signal cancellation from another thread with
+`job.cancel.set()`. An expired or cancelled job skips the callback when
+dispatched and reports a null start. Active callbacks must poll
+`ctx.stop_requested()` between bounded work units. A running native lane in
+the example completes before returning its slot. The runner waits for all
+callbacks to return and cannot interrupt blocked code.
+
+Ordinary callback exceptions produce a failed outcome with the exception
+type only. The missed flag remains available even on failure. Otherwise a
+timeout takes precedence over cancellation. Only completed jobs return a
+value. The runner provides no process isolation, persistence or shell API.
