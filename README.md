@@ -132,3 +132,24 @@ is measured from release to callback dispatch, before acquiring the GIL.
 
 This measures timer behavior with empty callbacks. Repeat with the actual
 simulation, host load and latency budget before adopting a window.
+
+## Compare scheduling policies
+
+```sh
+uv run --locked robotics-runtime methods
+uv run --locked robotics-runtime run --method edf --seed 41
+uv run --locked robotics-runtime compare --methods edf fixed drop-expired --seed 41
+```
+
+The C++ dispatcher runs on a simulated clock. Control, vision and mapping
+release every 10, 25 and 50 ms, with respective deadlines of 8, 20 and
+50 ms and budgets of 3, 10 and 14 ms. Fixed priority favors shorter
+periods. Both EDF variants use absolute deadlines. Only `drop-expired`
+skips jobs that reach their deadline before starting.
+
+Pass a JSON file via `--config` with integer `cycles` (1–1000, default 40
+periods of 50 ms) and `load_percent` (1–300, default 100). Each job costs
+60–150% of its budget times the load factor. The same seed selects the
+same costs even for skipped jobs. Misses include drops. The nearest-rank
+p99 covers completed jobs only. Check drops and on-time fraction alongside
+latency. These simulated times measure policy behavior and exclude host jitter.

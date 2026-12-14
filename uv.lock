@@ -84,9 +84,17 @@ wheels = [
 ]
 
 [[package]]
+name = "robolab-methods"
+version = "0.1.0"
+source = { git = "https://github.com/johnhenning/robotics-core.git?subdirectory=methods&rev=f896371374e541a0773c1a7c9e1d1441df443a6a#f896371374e541a0773c1a7c9e1d1441df443a6a" }
+
+[[package]]
 name = "robotics-runtime"
 version = "0.1.0"
 source = { editable = "." }
+dependencies = [
+    { name = "robolab-methods" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -96,6 +104,7 @@ dev = [
 ]
 
 [package.metadata]
+requires-dist = [{ name = "robolab-methods", git = "https://github.com/johnhenning/robotics-core.git?subdirectory=methods&rev=f896371374e541a0773c1a7c9e1d1441df443a6a" }]
 
 [package.metadata.requires-dev]
 dev = [
