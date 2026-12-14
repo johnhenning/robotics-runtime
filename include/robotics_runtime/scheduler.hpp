@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <stop_token>
 #include <stdexcept>
 #include <thread>
@@ -23,6 +24,11 @@ struct Event {
     Job job;
     ns start, finish;
     bool dropped;
+    // A dropped job has no callback completion.
+    std::optional<ns> response_ns() const {
+        if (dropped) return std::nullopt;
+        return finish - job.release;
+    }
     bool missed() const { return dropped || finish >= job.deadline; }
     bool overrun() const { return job.budget && !dropped && finish-start > job.budget; }
 };

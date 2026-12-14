@@ -20,6 +20,8 @@ int main() {
     auto edf=dispatch(jobs,Policy::edf,clock,[&](Job){clock.t+=7;});
     assert(edf[0].job.task==1 && edf[0].overrun() && edf[1].dropped);
     assert(edf[1].finish==7 && edf[2].start==7 && edf[3].start==20);
+    assert(edf[0].response_ns()==7 && !edf[1].response_ns());
+    assert(edf[1].missed() && edf[2].response_ns()==14 && edf[3].response_ns()==7);
     std::stop_source stop;
     assert(dispatch(jobs,Policy::edf,clock,[&](Job){stop.request_stop();},stop.get_token()).size()==1);
 }
